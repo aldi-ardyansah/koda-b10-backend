@@ -4,7 +4,7 @@ Content-Type: application/json
 
 {
     "name": "Aldi",
-    "email": "aldi@example.com",
+    "email": "aldi.dwi.ardyansah@gmail.com",
     "password": "password123"
 }
 
@@ -28,7 +28,7 @@ Content-Type: application/json
 
 {
     "name": "Aldi",
-    "email": "aldi@example.com",
+    "email": "aldi.dwi.ardyansah@gmail.com",
     "password": "123"
 }
 
@@ -39,7 +39,7 @@ POST http://localhost:9000/login
 Content-Type: application/json
 
 {
-    "email": "aldi@example.com",
+    "email": "aldi.dwi.ardyansah@gmail.com",
     "password": "password123"
 }
 
@@ -50,6 +50,6 @@ POST http://localhost:9000/login
 Content-Type: application/json
 
 {
-    "email": "aldi@example.com",
+    "email": "aldi.dwi.ardyansah@gmail.com",
     "password": "wrongpassword"
 }
