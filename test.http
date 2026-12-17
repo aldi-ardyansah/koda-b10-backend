@@ -3,57 +3,33 @@ POST http://localhost:9000/register
 Content-Type: application/json
 
 {
-    "name": "Aldi Dwi Ardyansah",
+    "name": "Aldi",
     "email": "aldi@example.com",
     "password": "password123"
 }
 
 ###
 
-### REGISTER - Invalid Name
+### REGISTER - Empty Fields
 POST http://localhost:9000/register
 Content-Type: application/json
 
 {
-    "name": "Al",
-    "email": "aldi2@example.com",
-    "password": "password123"
+    "name": "",
+    "email": "",
+    "password": ""
 }
 
 ###
 
-### REGISTER - Invalid Email
+### REGISTER - Short Password
 POST http://localhost:9000/register
 Content-Type: application/json
 
 {
     "name": "Aldi",
-    "email": "invalid-email",
-    "password": "password123"
-}
-
-###
-
-### REGISTER - Invalid Password
-POST http://localhost:9000/register
-Content-Type: application/json
-
-{
-    "name": "Aldi",
-    "email": "aldi3@example.com",
+    "email": "aldi@example.com",
     "password": "123"
-}
-
-###
-
-### REGISTER - Duplicate Email
-POST http://localhost:9000/register
-Content-Type: application/json
-
-{
-    "name": "Aldi",
-    "email": "aldi@example.com",
-    "password": "password123"
 }
 
 ###
@@ -69,22 +45,11 @@ Content-Type: application/json
 
 ###
 
-### LOGIN - Wrong Password
+### LOGIN - Failed
 POST http://localhost:9000/login
 Content-Type: application/json
 
 {
     "email": "aldi@example.com",
     "password": "wrongpassword"
-}
-
-###
-
-### LOGIN - Email Not Found
-POST http://localhost:9000/login
-Content-Type: application/json
-
-{
-    "email": "unknown@example.com",
-    "password": "password123"
 }

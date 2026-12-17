@@ -2,105 +2,75 @@ package main
 
 import (
 	"net/http"
-	"strings"
 
 	"github.com/gin-gonic/gin"
 )
 
 type User struct {
-	ID       int    `json:"id"`
-	Name     string `json:"name" binding:"required,min=3"`
-	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required,min=8"`
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	Password string `json:"password"`
 }
 
-type UserResponse struct {
-	ID    int    `json:"id"`
-	Name  string `json:"name"`
-	Email string `json:"email"`
-}
-
-var users = make(map[string]User)
-
-var nextID = 1
+var users []User
 
 func main() {
 	r := gin.Default()
 
 	// REGISTER
 	r.POST("/register", func(c *gin.Context) {
-		var input User
+		var user User
 
-		if err := c.ShouldBindJSON(&input); err != nil {
+		if err := c.ShouldBindJSON(&user); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{
-				"error":   "Validation failed",
-				"message": err.Error(),
+				"error": "Invalid JSON",
 			})
 			return
 		}
 
-		input.Email = strings.ToLower(strings.TrimSpace(input.Email))
-
-		if _, exists := users[input.Email]; exists {
-			c.JSON(http.StatusConflict, gin.H{
-				"error": "Email already registered",
+		if user.Name == "" || user.Email == "" || user.Password == "" {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": "All fields are required",
 			})
 			return
 		}
 
-		user := User{
-			ID:       nextID,
-			Name:     input.Name,
-			Email:    input.Email,
-			Password: input.Password,
+		if len(user.Password) < 8 {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": "Password must be at least 8 characters",
+			})
+			return
 		}
 
-		users[input.Email] = user
-		nextID++
+		users = append(users, user)
 
 		c.JSON(http.StatusCreated, gin.H{
 			"message": "Register successful",
-			"data": UserResponse{
-				ID:    user.ID,
-				Name:  user.Name,
-				Email: user.Email,
-			},
 		})
 	})
 
 	// LOGIN
 	r.POST("/login", func(c *gin.Context) {
-		var input struct {
-			Email    string `json:"email" binding:"required,email"`
-			Password string `json:"password" binding:"required"`
-		}
+		var input User
 
 		if err := c.ShouldBindJSON(&input); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{
-				"error":   "Validation failed",
-				"message": err.Error(),
+				"error": "Invalid JSON",
 			})
 			return
 		}
 
-		input.Email = strings.ToLower(strings.TrimSpace(input.Email))
-
-		user, exists := users[input.Email]
-
-		if !exists || user.Password != input.Password {
-			c.JSON(http.StatusUnauthorized, gin.H{
-				"error": "Invalid email or password",
-			})
-			return
+		for _, user := range users {
+			if user.Email == input.Email && user.Password == input.Password {
+				c.JSON(http.StatusOK, gin.H{
+					"message": "Login successful",
+				})
+				return
+			}
 		}
 
-		c.JSON(http.StatusOK, gin.H{
-			"message": "Login successful",
-			"data": UserResponse{
-				ID:    user.ID,
-				Name:  user.Name,
-				Email: user.Email,
-			},
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"error": "Invalid email or password",
 		})
 	})
 
