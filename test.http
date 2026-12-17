@@ -1,0 +1,90 @@
+### REGISTER - Success
+POST http://localhost:9000/register
+Content-Type: application/json
+
+{
+    "name": "Aldi Dwi Ardyansah",
+    "email": "aldi@example.com",
+    "password": "password123"
+}
+
+###
+
+### REGISTER - Invalid Name
+POST http://localhost:9000/register
+Content-Type: application/json
+
+{
+    "name": "Al",
+    "email": "aldi2@example.com",
+    "password": "password123"
+}
+
+###
+
+### REGISTER - Invalid Email
+POST http://localhost:9000/register
+Content-Type: application/json
+
+{
+    "name": "Aldi",
+    "email": "invalid-email",
+    "password": "password123"
+}
+
+###
+
+### REGISTER - Invalid Password
+POST http://localhost:9000/register
+Content-Type: application/json
+
+{
+    "name": "Aldi",
+    "email": "aldi3@example.com",
+    "password": "123"
+}
+
+###
+
+### REGISTER - Duplicate Email
+POST http://localhost:9000/register
+Content-Type: application/json
+
+{
+    "name": "Aldi",
+    "email": "aldi@example.com",
+    "password": "password123"
+}
+
+###
+
+### LOGIN - Success
+POST http://localhost:9000/login
+Content-Type: application/json
+
+{
+    "email": "aldi@example.com",
+    "password": "password123"
+}
+
+###
+
+### LOGIN - Wrong Password
+POST http://localhost:9000/login
+Content-Type: application/json
+
+{
+    "email": "aldi@example.com",
+    "password": "wrongpassword"
+}
+
+###
+
+### LOGIN - Email Not Found
+POST http://localhost:9000/login
+Content-Type: application/json
+
+{
+    "email": "unknown@example.com",
+    "password": "password123"
+}
