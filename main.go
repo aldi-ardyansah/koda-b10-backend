@@ -30,13 +30,10 @@ var users []User
 
 func managePermission(c *gin.Context) {
 	if c.GetHeader("x-permission") != "manage" {
-		c.JSON(http.StatusForbidden, gin.H{
-			"error": "Permission denied",
-		})
+		c.JSON(http.StatusForbidden, gin.H{"error": "Permission denied"})
 		c.Abort()
 		return
 	}
-
 	c.Next()
 }
 
@@ -57,18 +54,12 @@ func main() {
 	r.POST("/register", func(c *gin.Context) {
 		var user User
 
-		if err := c.ShouldBindJSON(&user); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid JSON"})
-			return
-		}
-
-		if user.Name == "" || user.Email == "" || len(user.Password) < 8 {
+		if err := c.ShouldBindJSON(&user); err != nil || user.Name == "" || user.Email == "" || len(user.Password) < 8 {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user data"})
 			return
 		}
 
 		users = append(users, user)
-
 		c.JSON(http.StatusCreated, gin.H{"message": "Register successful"})
 	})
 
@@ -102,22 +93,13 @@ func main() {
 			JOIN genres g ON g.id = m.genre_id
 			WHERE m.id = $1
 		`, c.Param("id")).Scan(
-			&movie.ID,
-			&movie.Title,
-			&movie.ReleaseDate,
-			&movie.Rating,
-			&movie.DirectorID,
-			&movie.GenreID,
+			&movie.ID, &movie.Title, &movie.ReleaseDate,
+			&movie.Rating, &movie.DirectorID, &movie.GenreID,
 			&movie.GenreName,
 		)
 
-		if err == sql.ErrNoRows {
-			c.JSON(http.StatusNotFound, gin.H{"error": "Movie not found"})
-			return
-		}
-
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to get movie"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "Movie not found"})
 			return
 		}
 
@@ -132,7 +114,6 @@ func main() {
 			FROM movies m
 			JOIN genres g ON g.id = m.genre_id
 			WHERE m.title ILIKE $1 AND g.name ILIKE $2
-			ORDER BY m.id
 		`, "%"+c.Query("title")+"%", "%"+c.Query("genre")+"%")
 
 		if err != nil {
@@ -141,24 +122,18 @@ func main() {
 		}
 		defer rows.Close()
 
-		movies := []Movie{}
+		var movies []Movie
 
 		for rows.Next() {
 			var movie Movie
-
 			if err := rows.Scan(
-				&movie.ID,
-				&movie.Title,
-				&movie.ReleaseDate,
-				&movie.Rating,
-				&movie.DirectorID,
-				&movie.GenreID,
+				&movie.ID, &movie.Title, &movie.ReleaseDate,
+				&movie.Rating, &movie.DirectorID, &movie.GenreID,
 				&movie.GenreName,
 			); err != nil {
 				c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to read movies"})
 				return
 			}
-
 			movies = append(movies, movie)
 		}
 
@@ -179,23 +154,15 @@ func main() {
 			return
 		}
 
-		if movie.Title == "" || movie.DirectorID <= 0 || movie.GenreID <= 0 ||
-			movie.ReleaseDate.IsZero() || movie.Rating < 0 || movie.Rating > 10 {
+		if movie.Title == "" || movie.DirectorID <= 0 || movie.GenreID <= 0 || movie.Rating < 0 || movie.Rating > 10 {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid movie data"})
 			return
 		}
 
 		err := db.QueryRow(`
 			INSERT INTO movies (title, release_date, rating, director_id, genre_id)
-			VALUES ($1, $2, $3, $4, $5)
-			RETURNING id
-		`,
-			movie.Title,
-			movie.ReleaseDate,
-			movie.Rating,
-			movie.DirectorID,
-			movie.GenreID,
-		).Scan(&movie.ID)
+			VALUES ($1, $2, $3, $4, $5) RETURNING id
+		`, movie.Title, movie.ReleaseDate, movie.Rating, movie.DirectorID, movie.GenreID).Scan(&movie.ID)
 
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create movie"})
@@ -214,8 +181,7 @@ func main() {
 			return
 		}
 
-		if movie.Title == "" || movie.DirectorID <= 0 || movie.GenreID <= 0 ||
-			movie.ReleaseDate.IsZero() || movie.Rating < 0 || movie.Rating > 10 {
+		if movie.Title == "" || movie.DirectorID <= 0 || movie.GenreID <= 0 || movie.Rating < 0 || movie.Rating > 10 {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid movie data"})
 			return
 		}
@@ -225,14 +191,7 @@ func main() {
 			SET title = $1, release_date = $2, rating = $3,
 			    director_id = $4, genre_id = $5
 			WHERE id = $6
-		`,
-			movie.Title,
-			movie.ReleaseDate,
-			movie.Rating,
-			movie.DirectorID,
-			movie.GenreID,
-			c.Param("id"),
-		)
+		`, movie.Title, movie.ReleaseDate, movie.Rating, movie.DirectorID, movie.GenreID, c.Param("id"))
 
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update movie"})
@@ -240,7 +199,6 @@ func main() {
 		}
 
 		affected, _ := result.RowsAffected()
-
 		if affected == 0 {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Movie not found"})
 			return
