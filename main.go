@@ -74,5 +74,5 @@ func main() {
 		})
 	})
 
-	r.Run(":9000")
+	r.Run("localhost:9000")
 }
