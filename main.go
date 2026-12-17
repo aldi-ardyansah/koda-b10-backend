@@ -29,36 +29,31 @@ type Movie struct {
 
 var users []User
 
-func connectDatabase() *sql.DB {
-	databaseURL := os.Getenv("DATABASE_URL")
-
-	if databaseURL == "" {
-		log.Fatal("DATABASE_URL belum diatur")
-	}
-
-	db, err := sql.Open("pgx", databaseURL)
+func connectDB() *sql.DB {
+	db, err := sql.Open("pgx", os.Getenv("DATABASE_URL"))
 	if err != nil {
 		log.Fatal(err)
 	}
 
 	if err := db.Ping(); err != nil {
-		log.Fatal("Database connection failed: ", err)
+		log.Fatal(err)
 	}
 
 	log.Println("PostgreSQL connected!")
-
 	return db
+}
+
+func response(c *gin.Context, status int, message string) {
+	c.JSON(status, gin.H{"message": message})
 }
 
 func managePermission() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if c.GetHeader("x-permission") != "manage" {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
-				"message": "Permission denied",
-			})
+			response(c, http.StatusForbidden, "Permission denied")
+			c.Abort()
 			return
 		}
-
 		c.Next()
 	}
 }
@@ -66,33 +61,28 @@ func managePermission() gin.HandlerFunc {
 func register(c *gin.Context) {
 	var user User
 
-	if err := c.ShouldBindJSON(&user); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid request"})
+	if err := c.ShouldBindJSON(&user); err != nil ||
+		user.Name == "" || user.Email == "" || user.Password == "" {
+		response(c, http.StatusBadRequest, "Invalid user data")
 		return
 	}
 
-	if user.Name == "" || user.Email == "" || user.Password == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "All fields are required"})
-		return
-	}
-
-	for _, existingUser := range users {
-		if existingUser.Email == user.Email {
-			c.JSON(http.StatusConflict, gin.H{"message": "Email already registered"})
+	for _, u := range users {
+		if u.Email == user.Email {
+			response(c, http.StatusConflict, "Email already registered")
 			return
 		}
 	}
 
 	users = append(users, user)
-
-	c.JSON(http.StatusCreated, gin.H{"message": "Register successful"})
+	response(c, http.StatusCreated, "Register successful")
 }
 
 func login(c *gin.Context) {
 	var input User
 
 	if err := c.ShouldBindJSON(&input); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid request"})
+		response(c, http.StatusBadRequest, "Invalid request")
 		return
 	}
 
@@ -109,64 +99,38 @@ func login(c *gin.Context) {
 		}
 	}
 
-	c.JSON(http.StatusUnauthorized, gin.H{"message": "Invalid email or password"})
+	response(c, http.StatusUnauthorized, "Invalid email or password")
 }
 
-func getMovieByID(db *sql.DB) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		var movie Movie
+const movieQuery = `
+	SELECT m.id, m.title, m.release_date, m.rating,
+	       m.director_id, m.genre_id, g.name
+	FROM movies m
+	JOIN genres g ON m.genre_id = g.id
+`
 
-		query := `
-			SELECT m.id, m.title, m.release_date, m.rating,
-			       m.director_id, m.genre_id, g.name
-			FROM movies m
-			JOIN genres g ON m.genre_id = g.id
-			WHERE m.id = $1
-		`
-
-		err := db.QueryRow(query, c.Param("id")).Scan(
-			&movie.ID,
-			&movie.Title,
-			&movie.ReleaseDate,
-			&movie.Rating,
-			&movie.DirectorID,
-			&movie.GenreID,
-			&movie.GenreName,
-		)
-
-		if err == sql.ErrNoRows {
-			c.JSON(http.StatusNotFound, gin.H{"message": "Movie not found"})
-			return
-		}
-
-		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to retrieve movie"})
-			return
-		}
-
-		c.JSON(http.StatusOK, movie)
-	}
+func scanMovie(row interface {
+	Scan(...any) error
+}) (Movie, error) {
+	var m Movie
+	err := row.Scan(
+		&m.ID, &m.Title, &m.ReleaseDate, &m.Rating,
+		&m.DirectorID, &m.GenreID, &m.GenreName,
+	)
+	return m, err
 }
 
 func getMovies(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		query := `
-			SELECT m.id, m.title, m.release_date, m.rating,
-			       m.director_id, m.genre_id, g.name
-			FROM movies m
-			JOIN genres g ON m.genre_id = g.id
-			WHERE m.title ILIKE $1 AND g.name ILIKE $2
-			ORDER BY m.id ASC
-		`
-
 		rows, err := db.Query(
-			query,
+			movieQuery+`
+			WHERE m.title ILIKE $1 AND g.name ILIKE $2
+			ORDER BY m.id`,
 			"%"+c.Query("title")+"%",
 			"%"+c.Query("genre")+"%",
 		)
-
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to retrieve movies"})
+			response(c, http.StatusInternalServerError, "Failed to retrieve movies")
 			return
 		}
 		defer rows.Close()
@@ -174,26 +138,16 @@ func getMovies(db *sql.DB) gin.HandlerFunc {
 		movies := []Movie{}
 
 		for rows.Next() {
-			var movie Movie
-
-			if err := rows.Scan(
-				&movie.ID,
-				&movie.Title,
-				&movie.ReleaseDate,
-				&movie.Rating,
-				&movie.DirectorID,
-				&movie.GenreID,
-				&movie.GenreName,
-			); err != nil {
-				c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to read movie data"})
+			m, err := scanMovie(rows)
+			if err != nil {
+				response(c, http.StatusInternalServerError, "Failed to read movies")
 				return
 			}
-
-			movies = append(movies, movie)
+			movies = append(movies, m)
 		}
 
 		if err := rows.Err(); err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to process movies"})
+			response(c, http.StatusInternalServerError, "Failed to read movies")
 			return
 		}
 
@@ -201,113 +155,118 @@ func getMovies(db *sql.DB) gin.HandlerFunc {
 	}
 }
 
-func validateMovie(movie Movie) bool {
-	return movie.Title != "" &&
-		movie.DirectorID > 0 &&
-		movie.GenreID > 0 &&
-		movie.Rating >= 0 &&
-		movie.Rating <= 10 &&
-		!movie.ReleaseDate.IsZero()
+func getMovieByID(db *sql.DB) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		movie, err := scanMovie(db.QueryRow(
+			movieQuery+"WHERE m.id = $1",
+			c.Param("id"),
+		))
+
+		if err == sql.ErrNoRows {
+			response(c, http.StatusNotFound, "Movie not found")
+			return
+		}
+		if err != nil {
+			response(c, http.StatusInternalServerError, "Failed to retrieve movie")
+			return
+		}
+
+		c.JSON(http.StatusOK, movie)
+	}
+}
+
+func validateMovie(m Movie) bool {
+	return m.Title != "" &&
+		m.DirectorID > 0 &&
+		m.GenreID > 0 &&
+		m.Rating >= 0 &&
+		m.Rating <= 10 &&
+		!m.ReleaseDate.IsZero()
 }
 
 func createMovie(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		var movie Movie
+		var m Movie
 
-		if err := c.ShouldBindJSON(&movie); err != nil || !validateMovie(movie) {
-			c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid movie data"})
+		if err := c.ShouldBindJSON(&m); err != nil || !validateMovie(m) {
+			response(c, http.StatusBadRequest, "Invalid movie data")
 			return
 		}
 
-		query := `
+		err := db.QueryRow(`
 			INSERT INTO movies (title, release_date, rating, director_id, genre_id)
 			VALUES ($1, $2, $3, $4, $5)
-			RETURNING id
-		`
-
-		err := db.QueryRow(
-			query,
-			movie.Title,
-			movie.ReleaseDate,
-			movie.Rating,
-			movie.DirectorID,
-			movie.GenreID,
-		).Scan(&movie.ID)
+			RETURNING id`,
+			m.Title, m.ReleaseDate, m.Rating, m.DirectorID, m.GenreID,
+		).Scan(&m.ID)
 
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to create movie"})
+			response(c, http.StatusInternalServerError, "Failed to create movie")
 			return
 		}
 
 		c.JSON(http.StatusCreated, gin.H{
 			"message": "Movie created successfully",
-			"data":    movie,
+			"data":    m,
 		})
 	}
 }
 
 func updateMovie(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		var movie Movie
+		var m Movie
 
-		if err := c.ShouldBindJSON(&movie); err != nil || !validateMovie(movie) {
-			c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid movie data"})
+		if err := c.ShouldBindJSON(&m); err != nil || !validateMovie(m) {
+			response(c, http.StatusBadRequest, "Invalid movie data")
 			return
 		}
 
-		query := `
+		result, err := db.Exec(`
 			UPDATE movies
-			SET title = $1, release_date = $2, rating = $3,
-			    director_id = $4, genre_id = $5
-			WHERE id = $6
-		`
-
-		result, err := db.Exec(
-			query,
-			movie.Title,
-			movie.ReleaseDate,
-			movie.Rating,
-			movie.DirectorID,
-			movie.GenreID,
-			c.Param("id"),
+			SET title=$1, release_date=$2, rating=$3,
+			    director_id=$4, genre_id=$5
+			WHERE id=$6`,
+			m.Title, m.ReleaseDate, m.Rating,
+			m.DirectorID, m.GenreID, c.Param("id"),
 		)
 
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to update movie"})
+			response(c, http.StatusInternalServerError, "Failed to update movie")
 			return
 		}
 
 		affected, err := result.RowsAffected()
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to check update"})
+			response(c, http.StatusInternalServerError, "Failed to check update")
 			return
 		}
 
 		if affected == 0 {
-			c.JSON(http.StatusNotFound, gin.H{"message": "Movie not found"})
+			response(c, http.StatusNotFound, "Movie not found")
 			return
 		}
 
-		c.JSON(http.StatusOK, gin.H{"message": "Movie updated successfully"})
+		response(c, http.StatusOK, "Movie updated successfully")
 	}
 }
 
 func main() {
-	db := connectDatabase()
+	db := connectDB()
 	defer db.Close()
 
-	router := gin.Default()
+	r := gin.Default()
 
-	router.POST("/register", register)
-	router.POST("/login", login)
+	r.POST("/register", register)
+	r.POST("/login", login)
 
-	router.GET("/movies", getMovies(db))
-	router.GET("/movies/:id", getMovieByID(db))
+	r.GET("/movies", getMovies(db))
+	r.GET("/movies/:id", getMovieByID(db))
 
-	router.POST("/movies", managePermission(), createMovie(db))
-	router.PUT("/movies/:id", managePermission(), updateMovie(db))
+	movies := r.Group("/movies", managePermission())
+	movies.POST("", createMovie(db))
+	movies.PUT("/:id", updateMovie(db))
 
-	if err := router.Run("localhost:9000"); err != nil {
+	if err := r.Run("localhost:9000"); err != nil {
 		log.Fatal(err)
 	}
 }
