@@ -1,55 +1,87 @@
-### REGISTER - Success
+### REGISTER
 POST http://localhost:9000/register
 Content-Type: application/json
 
 {
     "name": "Aldi",
-    "email": "aldi.dwi.ardyansah@gmail.com",
+    "email": "aldi@example.com",
     "password": "password123"
 }
 
-###
-
-### REGISTER - Empty Fields
-POST http://localhost:9000/register
-Content-Type: application/json
-
-{
-    "name": "",
-    "email": "",
-    "password": ""
-}
-
-###
-
-### REGISTER - Short Password
-POST http://localhost:9000/register
-Content-Type: application/json
-
-{
-    "name": "Aldi",
-    "email": "aldi.dwi.ardyansah@gmail.com",
-    "password": "123"
-}
-
-###
-
-### LOGIN - Success
+### LOGIN
 POST http://localhost:9000/login
 Content-Type: application/json
 
 {
-    "email": "aldi.dwi.ardyansah@gmail.com",
+    "email": "aldi@example.com",
     "password": "password123"
 }
 
-###
+### GET MOVIE BY ID
+GET http://localhost:9000/movies/1
 
-### LOGIN - Failed
-POST http://localhost:9000/login
+
+### SEARCH MOVIES BY TITLE
+GET http://localhost:9000/movies?title=toy
+
+
+### SEARCH MOVIES BY GENRE
+GET http://localhost:9000/movies?genre=animation
+
+
+### SEARCH MOVIES BY TITLE AND GENRE
+GET http://localhost:9000/movies?title=toy&genre=animation
+
+
+### CREATE MOVIE
+POST http://localhost:9000/movies
+Content-Type: application/json
+x-permission: manage
+
+{
+    "title": "Example Movie",
+    "release_date": "2026-01-01T00:00:00Z",
+    "rating": 8.5,
+    "director_id": 1,
+    "genre_id": 1
+}
+
+
+### CREATE MOVIE WITHOUT PERMISSION
+POST http://localhost:9000/movies
 Content-Type: application/json
 
 {
-    "email": "aldi.dwi.ardyansah@gmail.com",
-    "password": "wrongpassword"
+    "title": "Unauthorized Movie",
+    "release_date": "2026-01-01T00:00:00Z",
+    "rating": 8.5,
+    "director_id": 1,
+    "genre_id": 1
+}
+
+
+### UPDATE MOVIE
+PUT http://localhost:9000/movies/1
+Content-Type: application/json
+x-permission: manage
+
+{
+    "title": "Updated Movie",
+    "release_date": "2026-02-01T00:00:00Z",
+    "rating": 9.0,
+    "director_id": 1,
+    "genre_id": 1
+}
+
+
+### UPDATE MOVIE WITHOUT PERMISSION
+PUT http://localhost:9000/movies/1
+Content-Type: application/json
+
+{
+    "title": "Unauthorized Update",
+    "release_date": "2026-02-01T00:00:00Z",
+    "rating": 9.0,
+    "director_id": 1,
+    "genre_id": 1
 }
