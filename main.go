@@ -34,8 +34,7 @@ func connectDB() *sql.DB {
 	if err != nil {
 		log.Fatal(err)
 	}
-
-	if err := db.Ping(); err != nil {
+	if err = db.Ping(); err != nil {
 		log.Fatal(err)
 	}
 
@@ -59,22 +58,22 @@ func managePermission() gin.HandlerFunc {
 }
 
 func register(c *gin.Context) {
-	var user User
+	var u User
 
-	if err := c.ShouldBindJSON(&user); err != nil ||
-		user.Name == "" || user.Email == "" || user.Password == "" {
+	if err := c.ShouldBindJSON(&u); err != nil ||
+		u.Name == "" || u.Email == "" || u.Password == "" {
 		response(c, http.StatusBadRequest, "Invalid user data")
 		return
 	}
 
-	for _, u := range users {
-		if u.Email == user.Email {
+	for _, user := range users {
+		if user.Email == u.Email {
 			response(c, http.StatusConflict, "Email already registered")
 			return
 		}
 	}
 
-	users = append(users, user)
+	users = append(users, u)
 	response(c, http.StatusCreated, "Register successful")
 }
 
@@ -86,14 +85,11 @@ func login(c *gin.Context) {
 		return
 	}
 
-	for _, user := range users {
-		if user.Email == input.Email && user.Password == input.Password {
+	for _, u := range users {
+		if u.Email == input.Email && u.Password == input.Password {
 			c.JSON(http.StatusOK, gin.H{
 				"message": "Login successful",
-				"user": gin.H{
-					"name":  user.Name,
-					"email": user.Email,
-				},
+				"user":    gin.H{"name": u.Name, "email": u.Email},
 			})
 			return
 		}
@@ -109,9 +105,7 @@ const movieQuery = `
 	JOIN genres g ON m.genre_id = g.id
 `
 
-func scanMovie(row interface {
-	Scan(...any) error
-}) (Movie, error) {
+func scanMovie(row interface{ Scan(...any) error }) (Movie, error) {
 	var m Movie
 	err := row.Scan(
 		&m.ID, &m.Title, &m.ReleaseDate, &m.Rating,
@@ -123,11 +117,8 @@ func scanMovie(row interface {
 func getMovies(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		rows, err := db.Query(
-			movieQuery+`
-			WHERE m.title ILIKE $1 AND g.name ILIKE $2
-			ORDER BY m.id`,
-			"%"+c.Query("title")+"%",
-			"%"+c.Query("genre")+"%",
+			movieQuery+` WHERE m.title ILIKE $1 AND g.name ILIKE $2 ORDER BY m.id`,
+			"%"+c.Query("title")+"%", "%"+c.Query("genre")+"%",
 		)
 		if err != nil {
 			response(c, http.StatusInternalServerError, "Failed to retrieve movies")
@@ -146,7 +137,7 @@ func getMovies(db *sql.DB) gin.HandlerFunc {
 			movies = append(movies, m)
 		}
 
-		if err := rows.Err(); err != nil {
+		if err = rows.Err(); err != nil {
 			response(c, http.StatusInternalServerError, "Failed to read movies")
 			return
 		}
@@ -157,10 +148,7 @@ func getMovies(db *sql.DB) gin.HandlerFunc {
 
 func getMovieByID(db *sql.DB) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		movie, err := scanMovie(db.QueryRow(
-			movieQuery+"WHERE m.id = $1",
-			c.Param("id"),
-		))
+		m, err := scanMovie(db.QueryRow(movieQuery+" WHERE m.id = $1", c.Param("id")))
 
 		if err == sql.ErrNoRows {
 			response(c, http.StatusNotFound, "Movie not found")
@@ -171,17 +159,13 @@ func getMovieByID(db *sql.DB) gin.HandlerFunc {
 			return
 		}
 
-		c.JSON(http.StatusOK, movie)
+		c.JSON(http.StatusOK, m)
 	}
 }
 
 func validateMovie(m Movie) bool {
-	return m.Title != "" &&
-		m.DirectorID > 0 &&
-		m.GenreID > 0 &&
-		m.Rating >= 0 &&
-		m.Rating <= 10 &&
-		!m.ReleaseDate.IsZero()
+	return m.Title != "" && m.DirectorID > 0 && m.GenreID > 0 &&
+		m.Rating >= 0 && m.Rating <= 10 && !m.ReleaseDate.IsZero()
 }
 
 func createMovie(db *sql.DB) gin.HandlerFunc {
@@ -195,8 +179,7 @@ func createMovie(db *sql.DB) gin.HandlerFunc {
 
 		err := db.QueryRow(`
 			INSERT INTO movies (title, release_date, rating, director_id, genre_id)
-			VALUES ($1, $2, $3, $4, $5)
-			RETURNING id`,
+			VALUES ($1, $2, $3, $4, $5) RETURNING id`,
 			m.Title, m.ReleaseDate, m.Rating, m.DirectorID, m.GenreID,
 		).Scan(&m.ID)
 
@@ -223,11 +206,9 @@ func updateMovie(db *sql.DB) gin.HandlerFunc {
 
 		result, err := db.Exec(`
 			UPDATE movies
-			SET title=$1, release_date=$2, rating=$3,
-			    director_id=$4, genre_id=$5
+			SET title=$1, release_date=$2, rating=$3, director_id=$4, genre_id=$5
 			WHERE id=$6`,
-			m.Title, m.ReleaseDate, m.Rating,
-			m.DirectorID, m.GenreID, c.Param("id"),
+			m.Title, m.ReleaseDate, m.Rating, m.DirectorID, m.GenreID, c.Param("id"),
 		)
 
 		if err != nil {
@@ -240,7 +221,6 @@ func updateMovie(db *sql.DB) gin.HandlerFunc {
 			response(c, http.StatusInternalServerError, "Failed to check update")
 			return
 		}
-
 		if affected == 0 {
 			response(c, http.StatusNotFound, "Movie not found")
 			return
