@@ -1,0 +1,85 @@
+@host = http://localhost:9000
+
+### Health check
+GET {{host}}/
+
+### Register user (public)
+POST {{host}}/users/register
+Content-Type: application/json
+
+{
+  "name": "Aldi Dwi Ardyansah",
+  "email": "aldi@example.com",
+  "password": "test123"
+}
+
+### Login user (public)
+POST {{host}}/users/login
+Content-Type: application/json
+
+{
+  "email": "aldi@example.com",
+  "password": "test123"
+}
+
+### Get all users (protected)
+GET {{host}}/users
+Authorization: hello
+
+### Get user by ID (protected)
+GET {{host}}/users/1
+Authorization: hello
+
+### Create user (protected)
+POST {{host}}/users
+Authorization: hello
+Content-Type: application/json
+
+{
+  "name": "Jane Doe",
+  "email": "jane@example.com",
+  "password": "secret123"
+}
+
+### Update user (protected)
+PUT {{host}}/users/1
+Authorization: hello
+Content-Type: application/json
+
+{
+  "name": "Aldi Updated",
+  "email": "aldi.updated@example.com"
+}
+
+### Delete user (protected)
+DELETE {{host}}/users/2
+Authorization: hello
+
+### Get all movies
+GET {{host}}/movies
+
+### Search movies
+GET {{host}}/movies?title=batman&genre=action
+
+### Get movie by ID
+GET {{host}}/movies/1
+
+### Create movie
+POST {{host}}/movies
+Content-Type: application/json
+
+{
+  "title": "Example Movie",
+  "releaseDate": "2024-01-01T00:00:00Z",
+  "rating": 8.5,
+  "directorId": 1,
+  "genreId": 1
+}
+
+### Partial update movie
+PATCH {{host}}/movies/1
+Content-Type: application/json
+
+{
+  "rating": 9.0
+}
