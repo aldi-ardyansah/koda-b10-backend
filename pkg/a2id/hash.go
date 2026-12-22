@@ -55,7 +55,7 @@ func ComparePassword(encodedHash, password string) error {
 	if _, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &hashMemory, &hashTime, &hashThreads); err != nil {
 		return ErrInvalidHash
 	}
-	// Reject unreasonable parameters before allocating memory.
+
 	if hashMemory < 8*1024 || hashMemory > 256*1024 || hashTime < 1 || hashTime > 10 || hashThreads < 1 || hashThreads > 8 {
 		return ErrInvalidHash
 	}
