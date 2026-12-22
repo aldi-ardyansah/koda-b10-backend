@@ -7,7 +7,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// AuthMiddleware is a simple exercise middleware. It is not production authentication.
 func AuthMiddleware() gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		if strings.TrimSpace(ctx.GetHeader("Authorization")) != "hello" {

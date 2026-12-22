@@ -15,7 +15,7 @@ func CORSMiddleware() gin.HandlerFunc {
 		}
 		ctx.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 		ctx.Header("Access-Control-Allow-Headers", "Origin, Content-Type, Accept, Authorization")
-		ctx.Header("Access-Control-Max-Age", "43200")
+		ctx.Header("Access-Control-Max-Age", "86400")
 
 		if ctx.Request.Method == http.MethodOptions {
 			ctx.AbortWithStatus(http.StatusNoContent)
