@@ -69,8 +69,8 @@ func ComparePassword(encodedHash, password string) error {
 		return ErrInvalidHash
 	}
 
-	candidate := argon2.IDKey([]byte(password), salt, hashTime, hashMemory, hashThreads, uint32(len(originalHash)))
-	if subtle.ConstantTimeCompare(originalHash, candidate) != 1 {
+	loginHash := argon2.IDKey([]byte(password), salt, hashTime, hashMemory, hashThreads, uint32(len(originalHash)))
+	if subtle.ConstantTimeCompare(originalHash, loginHash) != 1 {
 		return errors.New("password does not match")
 	}
 	return nil
