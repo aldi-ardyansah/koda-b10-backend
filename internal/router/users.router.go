@@ -2,7 +2,6 @@ package router
 
 import (
 	"github.com/aldi-ardyansah/koda-b10-backend/internal/controller"
-	"github.com/aldi-ardyansah/koda-b10-backend/internal/middleware"
 	"github.com/aldi-ardyansah/koda-b10-backend/internal/repository"
 	"github.com/aldi-ardyansah/koda-b10-backend/internal/service"
 	"github.com/gin-gonic/gin"
@@ -17,12 +16,9 @@ func InitUsersRouter(router *gin.Engine, db *pgxpool.Pool) {
 	users := router.Group("/users")
 	users.POST("/register", usersController.Register)
 	users.POST("/login", usersController.Login)
-
-	protected := users.Group("")
-	protected.Use(middleware.AuthMiddleware())
-	protected.GET("", usersController.GetAll)
-	protected.GET("/:id", usersController.GetByID)
-	protected.POST("", usersController.Create)
-	protected.PUT("/:id", usersController.Update)
-	protected.DELETE("/:id", usersController.Delete)
+	users.GET("", usersController.GetAll)
+	users.GET("/:id", usersController.GetByID)
+	users.POST("", usersController.Create)
+	users.PUT("/:id", usersController.Update)
+	users.DELETE("/:id", usersController.Delete)
 }
