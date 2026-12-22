@@ -23,10 +23,5 @@ func DBConnection() (*pgxpool.Pool, error) {
 		return nil, err
 	}
 
-	if err := db.Ping(context.Background()); err != nil {
-		db.Close()
-		return nil, err
-	}
-
 	return db, nil
 }
