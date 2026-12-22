@@ -60,9 +60,9 @@ func (r *MoviesRepository) GetAll(
 	params *dto.MoviesSearchParams,
 ) ([]model.Movie, error) {
 	query := movieSelect + `
-		WHERE ($1::text IS NULL OR m.title ILIKE '%' || $1 || '%')
-		  AND ($2::text IS NULL OR g.name ILIKE '%' || $2 || '%')
-		ORDER BY m.id
+		WHERE ($1::text IS NULL OR m.title LIKE '%' || $1 || '%')
+  AND ($2::text IS NULL OR g.name LIKE '%' || $2 || '%')
+	ORDER BY m.id
 	`
 
 	rows, err := r.db.Query(ctx, query, params.Title, params.Genre)
